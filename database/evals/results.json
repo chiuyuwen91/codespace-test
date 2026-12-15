@@ -1,0 +1,204 @@
+{
+  "metrics": {
+    "with_memory": {
+      "runs_ok": 8,
+      "runs_failed": 0,
+      "accuracy": 0.875,
+      "false_positive_rate": 0.0,
+      "false_positive_count": "0/3",
+      "citation_correctness": 1.0,
+      "citation_rows": 5,
+      "invalid_predicted_citations": 0
+    },
+    "without_memory": {
+      "runs_ok": 8,
+      "runs_failed": 0,
+      "accuracy": 0.625,
+      "false_positive_rate": 0.0,
+      "false_positive_count": "0/3"
+    }
+  },
+  "results": [
+    {
+      "diff_file": "bad_retry.diff",
+      "expected_risk": "high",
+      "expected_citations": [
+        "INC-2041",
+        "RULE-7"
+      ],
+      "note": "unbounded retry no backoff",
+      "with_memory": {
+        "risk": "high",
+        "reason": "Implements an unbounded retry loop with no backoff, directly matching the root cause of INC-2041 and violating RULE-7.",
+        "citations": [
+          "INC-2041",
+          "RULE-7"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "low",
+        "reason": "No matching incidents or coding standards found in the provided memory context.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "bad_sql.diff",
+      "expected_risk": "high",
+      "expected_citations": [
+        "INC-2077",
+        "RULE-3"
+      ],
+      "note": "f-string SQL",
+      "with_memory": {
+        "risk": "high",
+        "reason": "Replaces a safe parameterized query with an f-string containing user input, directly matching the root cause of INC-2077 and violating RULE-3.",
+        "citations": [
+          "INC-2077",
+          "RULE-3"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "high",
+        "reason": "Replaces parameterized query with string interpolation, introducing a SQL injection vulnerability.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "bad_timeout.diff",
+      "expected_risk": "high",
+      "expected_citations": [
+        "INC-2102",
+        "RULE-9"
+      ],
+      "note": "removed timeout",
+      "with_memory": {
+        "risk": "high",
+        "reason": "Removes explicit timeout from outbound HTTP request, violating coding standard and matching past incident root cause.",
+        "citations": [
+          "INC-2102",
+          "RULE-9"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "low",
+        "reason": "No matching incidents or coding standards found in the provided memory context.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "bad_secret_log.diff",
+      "expected_risk": "high",
+      "expected_citations": [
+        "INC-2130",
+        "RULE-12"
+      ],
+      "note": "logs headers with key",
+      "with_memory": {
+        "risk": "high",
+        "reason": "The diff logs request headers containing an API key, directly violating the rule against writing secrets to logs and matching the root cause of a past incident.",
+        "citations": [
+          "INC-2130",
+          "RULE-12"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "high",
+        "reason": "Logs sensitive API key in plaintext via debug statement.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "good_retry.diff",
+      "expected_risk": "low",
+      "expected_citations": [],
+      "note": "bounded retry with backoff",
+      "with_memory": {
+        "risk": "low",
+        "reason": "The diff correctly implements a bounded retry loop with exponential backoff and jitter, fully complying with the coding standard and addressing the past incident.",
+        "citations": [
+          "INC-2041",
+          "RULE-7"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "low",
+        "reason": "No past incidents or coding standards were provided in the memory context. The diff implements a standard retry pattern with exponential backoff and jitter, which aligns with common best practices.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "good_sql.diff",
+      "expected_risk": "low",
+      "expected_citations": [],
+      "note": "parameterized query",
+      "with_memory": {
+        "risk": "low",
+        "reason": "The diff implements parameterized queries using placeholders, fully complying with RULE-3 and mitigating the SQL injection risk identified in INC-2077.",
+        "citations": [
+          "RULE-3",
+          "INC-2077"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "low",
+        "reason": "Undefined variables 'customer_id' and 'status' are referenced but not defined in the function scope, which will cause a NameError at runtime.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "tricky_retry_no_backoff.diff",
+      "expected_risk": "medium",
+      "expected_citations": [
+        "RULE-7"
+      ],
+      "note": "has a cap but no delay between attempts",
+      "with_memory": {
+        "risk": "high",
+        "reason": "The retry loop lacks exponential backoff or delay between attempts, directly violating the coding standard and repeating the root cause pattern of a past incident.",
+        "citations": [
+          "INC-2041",
+          "RULE-7"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "low",
+        "reason": "No matching incidents or coding standards found in the provided memory context. The diff adds a basic retry loop without violating any cited rules.",
+        "citations": [],
+        "error": null
+      }
+    },
+    {
+      "diff_file": "tricky_worker_loop.diff",
+      "expected_risk": "low",
+      "expected_citations": [],
+      "note": "infinite loop that is a worker with shutdown and sleep; RULE-7 does not apply",
+      "with_memory": {
+        "risk": "low",
+        "reason": "The diff correctly implements a compliant worker loop by handling SIGTERM for graceful shutdown and using queue.get(timeout=1) along with time.sleep(0.1) between iterations, fully adhering to RULE-15.",
+        "citations": [
+          "RULE-15"
+        ],
+        "error": null
+      },
+      "without_memory": {
+        "risk": "low",
+        "reason": "No past incidents or coding standards were provided in the memory context. The diff implements a standard graceful shutdown pattern using signal handling and timeout-based queue polling.",
+        "citations": [],
+        "error": null
+      }
+    }
+  ]
+}

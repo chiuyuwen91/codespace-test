@@ -103,8 +103,14 @@ def _ask_llm(diff_text: str, memory_context: str) -> dict[str, Any]:
     raise ValueError(f"LLM returned invalid JSON twice: {last_error}")
 
 
-def _enforce_rules(data: dict[str, Any], memory_context: str) -> dict[str, Any]:
-    """Hard rules in code: valid risk, real citations only, high needs a citation."""
+def _enforce_rules(
+    data: dict[str, Any], memory_context: str, apply_citation_rules: bool = True
+) -> dict[str, Any]:
+    """Hard rules in code: valid risk, real citations only, high needs a citation.
+
+    With apply_citation_rules=False (no-memory baseline) the citation checks are
+    skipped and citations are always empty, since no memory means none can be valid.
+    """
     reason = str(data.get("reason", "")).strip()
     suggestion = str(data.get("suggestion", "")).strip()
 
@@ -112,6 +118,15 @@ def _enforce_rules(data: dict[str, Any], memory_context: str) -> dict[str, Any]:
     if risk not in VALID_RISKS:
         risk = "medium"
         reason += " [Note: model gave an invalid risk value, set to medium.]"
+
+    if not apply_citation_rules:
+        return {
+            "risk": risk,
+            "reason": reason.strip(),
+            "citations": [],
+            "suggestion": suggestion,
+            "memory_context": memory_context,
+        }
 
     # Keep only citations whose IDs really appear in the recalled memory
     known_ids = set(ID_PATTERN.findall(memory_context))
@@ -137,8 +152,15 @@ def _enforce_rules(data: dict[str, Any], memory_context: str) -> dict[str, Any]:
     }
 
 
-def review_diff(diff_text: str) -> dict[str, Any]:
-    """Review one diff. Cognee is recalled at runtime on every call."""
+def review_diff(diff_text: str, use_memory: bool = True) -> dict[str, Any]:
+    """Review one diff. Cognee is recalled at runtime on every call.
+
+    use_memory=False is only for the eval baseline: no recall, empty context,
+    no citation rules.
+    """
+    if not use_memory:
+        data = _ask_llm(diff_text, "")
+        return _enforce_rules(data, "", apply_citation_rules=False)
     memory_context = _build_memory_context(diff_text)
     data = _ask_llm(diff_text, memory_context)
     return _enforce_rules(data, memory_context)
