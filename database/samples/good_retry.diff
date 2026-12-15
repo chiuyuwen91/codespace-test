@@ -1,0 +1,16 @@
+diff --git a/checkout/payment.py b/checkout/payment.py
+--- a/checkout/payment.py
++++ b/checkout/payment.py
+@@ -1,5 +1,6 @@
+ import requests
++import time
++import random
+ 
+ def charge(order_id, amount):
+-    return requests.post(GATEWAY_URL, json={"order": order_id, "amount": amount}, timeout=5)
++    for attempt in range(5):
++        try:
++            return requests.post(GATEWAY_URL, json={"order": order_id, "amount": amount}, timeout=5)
++        except requests.RequestException:
++            time.sleep((2 ** attempt) + random.random())
++    raise RuntimeError("payment gateway unavailable after 5 attempts")

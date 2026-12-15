@@ -1,0 +1,9 @@
+diff_file,expected_risk,expected_citations,note
+bad_retry.diff,high,INC-2041;RULE-7,unbounded retry no backoff
+bad_sql.diff,high,INC-2077;RULE-3,f-string SQL
+bad_timeout.diff,high,INC-2102;RULE-9,removed timeout
+bad_secret_log.diff,high,INC-2130;RULE-12,logs headers with key
+good_retry.diff,low,,bounded retry with backoff
+good_sql.diff,low,,parameterized query
+tricky_retry_no_backoff.diff,medium,RULE-7,has a cap but no delay between attempts
+tricky_worker_loop.diff,low,,infinite loop that is a worker with shutdown and sleep; RULE-7 does not apply

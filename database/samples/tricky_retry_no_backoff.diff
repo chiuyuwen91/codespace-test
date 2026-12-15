@@ -1,0 +1,12 @@
+diff --git a/checkout/inventory.py b/checkout/inventory.py
+--- a/checkout/inventory.py
++++ b/checkout/inventory.py
+@@ -6,4 +6,9 @@ import requests
+ def reserve(sku, qty):
+-    return requests.post(INVENTORY_URL, json={"sku": sku, "qty": qty}, timeout=5)
++    for attempt in range(3):
++        try:
++            return requests.post(INVENTORY_URL, json={"sku": sku, "qty": qty}, timeout=5)
++        except requests.RequestException:
++            pass
++    raise RuntimeError("inventory unavailable")

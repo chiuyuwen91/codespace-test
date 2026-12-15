@@ -1,0 +1,7 @@
+diff --git a/search/orders.py b/search/orders.py
+--- a/search/orders.py
++++ b/search/orders.py
+@@ -4,4 +4,5 @@ def search_orders(db, term):
+-    return db.execute("SELECT * FROM orders WHERE note LIKE ?", (f"%{term}%",))
++    query = f"SELECT * FROM orders WHERE note LIKE '%{term}%'"
++    return db.execute(query)

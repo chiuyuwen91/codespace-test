@@ -1,0 +1,8 @@
+diff --git a/profile/address.py b/profile/address.py
+--- a/profile/address.py
++++ b/profile/address.py
+@@ -3,4 +3,5 @@ import requests
+ def validate_address(address):
+-    resp = requests.get(VALIDATOR_URL, params={"q": address}, timeout=3)
++    resp = requests.get(VALIDATOR_URL, params={"q": address})
+     return resp.json()["valid"]

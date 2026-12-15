@@ -1,0 +1,18 @@
+diff --git a/jobs/worker.py b/jobs/worker.py
+--- a/jobs/worker.py
++++ b/jobs/worker.py
+@@ -1,6 +1,14 @@
++import signal
++import time
++
++running = True
++signal.signal(signal.SIGTERM, lambda *_: globals().update(running=False))
++
+ def run(queue):
+-    job = queue.get()
+-    process(job)
++    while running:
++        job = queue.get(timeout=1)
++        if job:
++            process(job)
++        time.sleep(0.1)

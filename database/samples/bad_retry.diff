@@ -1,0 +1,11 @@
+diff --git a/checkout/payment.py b/checkout/payment.py
+--- a/checkout/payment.py
++++ b/checkout/payment.py
+@@ -10,6 +10,12 @@ import requests
+ def charge(order_id, amount):
+-    return requests.post(GATEWAY_URL, json={"order": order_id, "amount": amount}, timeout=5)
++    while True:
++        try:
++            return requests.post(GATEWAY_URL, json={"order": order_id, "amount": amount}, timeout=5)
++        except requests.RequestException:
++            continue

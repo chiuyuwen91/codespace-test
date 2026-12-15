@@ -1,0 +1,7 @@
+diff --git a/search/orders.py b/search/orders.py
+--- a/search/orders.py
++++ b/search/orders.py
+@@ -4,3 +4,4 @@ def search_orders(db, term):
+-    return db.execute("SELECT * FROM orders")
++    sql = "SELECT * FROM orders WHERE customer_id = ? AND status = ?"
++    return db.execute(sql, (customer_id, status))
