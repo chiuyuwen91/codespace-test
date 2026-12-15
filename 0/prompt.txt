@@ -1,0 +1,9 @@
+建立 hello.py,印出 "Incident Memory Guard"。不要讀取或印出 .env。
+
+---
+
+run /login
+
+---
+
+/login
