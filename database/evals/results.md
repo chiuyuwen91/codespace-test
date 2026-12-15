@@ -1,3 +1,4 @@
+
 | diff | expected | with memory | without memory | citations (with memory) |
 |---|---|---|---|---|
 | bad_retry.diff | high | high | low | INC-2041, RULE-7 |
