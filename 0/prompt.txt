@@ -1,0 +1,78 @@
+First run "which python" and confirm the path contains agentic-ai-hackathon-2. If it does not, stop and tell me, do not install anything.
+
+---
+
+<pasted_content id="1d68">
+Read CLAUDE.md first. The sample data is already in database/data and database/samples.
+
+Task: create backend/memory.py only. Nothing else.
+
+Requirements:
+1. load_data(): read database/data/incidents.md and database/data/standards.md and store them with cognee.remember(...) in a dataset named "incident_guard". Use one remember call per file.
+2. recall_text(question): call cognee.recall for the question, restricted to the "incident_guard" dataset only (check the real parameter name in the installed cognee package, do not guess). Return the answer as plain text.
+3. Read all config from environment variables through Cognee's own settings. Do not read, open or print .env. Do not print any key or token.
+4. Add a small __main__ block: "python -m backend.memory load" and "python -m backend.memory recall <question>".
+5. Add type hints and short English comments.
+
+Before you write code, tell me what you will create and why.
+After writing: run python -m py_compile on the file, then really run:
+  python -m backend.memory load
+  python -m backend.memory recall "What caused INC-2041 and which rule prevents it?"
+Show me the real output. If the answer does not mention INC-2041 and RULE-7, tell me and do not claim it works.
+Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Task: create backend/prompts.py and backend/judge.py. Nothing else. Read CLAUDE.md rules again before you start.
+
+backend/prompts.py:
+- SYSTEM_PROMPT: you are a code review agent that judges whether a diff repeats a past production incident or breaks a coding standard. Use ONLY the memory context given. Never invent incident or rule IDs. Output JSON only.
+- build_user_prompt(diff_text, memory_context): returns the user message.
+
+backend/judge.py:
+- review_diff(diff_text: str) -> dict
+  1. Build two recall questions from the diff (one about past incidents, one about coding standards) and call recall_text() from backend.memory. Join the answers as memory_context. Cognee must be called at runtime for every review.
+  2. Call the LLM with the openai client: base_url from env LLM_ENDPOINT, api_key from env LLM_API_KEY, model "qwen3.7-flash". Do not use any other model. Ask for JSON with keys: risk (high|medium|low), reason, citations (list of IDs like INC-2041 or RULE-7), suggestion.
+  3. Parse the JSON robustly (strip code fences, retry once on bad JSON).
+  4. Hard rules in code, not only in the prompt: risk must be high/medium/low; keep only citations whose IDs appear in memory_context (regex INC-\d+ and RULE-\d+); if risk is "high" and no valid citation remains, downgrade to "medium" and add a note in reason.
+  5. Return dict with risk, reason, citations, suggestion, memory_context.
+- __main__: "python -m backend.judge <diff_file>" prints the result as JSON.
+
+Environment note: check that LLM_ENDPOINT and LLM_API_KEY are visible to this process after backend.memory is imported. Print only True or False, never the values. If they are not visible, tell me and propose a fix before changing anything. Do not read or open .env yourself.
+
+Before coding, tell me what you will create and why. Then py_compile both files and really run:
+  python -m backend.judge database/samples/bad_retry.diff
+  python -m backend.judge database/samples/good_retry.diff
+  python -m backend.judge database/samples/tricky_worker_loop.diff
+Show me the real output for all three. Do not claim it works unless the output matches: bad_retry should be high with INC-2041 or RULE-7, the other two should not be high. Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Yes, fix it, but time-box this to about 10 minutes.
+
+1. First run: python -m backend.memory recall "List every RULE ID and its text" and show me the real output, so we know whether standards come back at all.
+2. Then change the recall questions in judge.py so they ask for FACTS only, never for an assessment of the diff:
+   - First make one short neutral summary of what the diff does (one sentence, no verdict, no words like bad/risky/safe), using the LLM.
+   - Incident question: "Which past incidents involved <topic>? Give each incident ID, cause and fix."
+   - Standards question: "Which coding rules (RULE IDs) apply to <topic>? Give each rule ID and its exact text."
+   - Never put the raw diff or any judgment words in the recall questions.
+3. Keep the hard rules (citations must appear in memory_context, high needs a valid citation).
+4. Re-run the same three diffs and show me the real output, including how the standards part of memory_context looks now.
+Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Do these steps for a local commit. Do not push.
+1. Add "__pycache__/" to .gitignore if it is not there yet.
+2. Run git status and show it to me.
+3. Stage ONLY: backend/, database/, CLAUDE.md, .gitignore. Never stage .env, cognee_data/, agentic-ai-hackathon-2/ or __pycache__/.
+4. Show me the staged file list with git diff --cached --name-only and confirm that .env and cognee_data are not in it.
+5. Commit with the message: "Add memory and judge modules with sample data". 
+Do not push.
+</pasted_content id="1d68">
