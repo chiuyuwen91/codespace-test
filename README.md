@@ -101,10 +101,18 @@ The first two lines assume the previous command in the file is the Git LFS call.
 
 The project was built in Claude Code sessions with Entire enabled. Entire records a checkpoint with each commit, and the checkpoints are pushed to origin.
 
+## Security scan (Snyk Code)
+
+Snyk Code scanned commit 6490c02 on branch main on 2026-12-15. Result: 0 High, 0 Medium, 2 Low. 7 files were analyzed (28% of the repo).
+
+- Finding 1: Path Traversal (CWE-23) in `backend/judge.py`, where `main()` opens a diff file path taken from a command line argument.
+- Finding 2: Path Traversal (CWE-23) in `presentation/guard.py`, where the `review` command opens a diff file path taken from a command line argument.
+
+Both findings are not fixed. The file path comes from the local user on the command line, so the risk is low. Changing path handling could also break the pre-push check, so we documented it instead of rushing a change. A possible fix is to resolve the path and check that it is inside the repo or a temp folder.
+
 ## Not done yet
 
 - Reflection agent (check that each citation exists in recalled memory and supports the verdict, with one correction round).
 - Entire Trail review and acting on a review agent finding.
-- Snyk scan and fixes.
 - A real `git push` through the whole hook chain (Entire's hook, then LFS, then the guard) has not been tested. The check was tested by running the script directly.
 - There is no automated test suite yet.
