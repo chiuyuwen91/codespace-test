@@ -1,0 +1,42 @@
+<pasted_content id="9301">
+Task: rewrite README.md only. Do not change any code, tests, data, hooks, .env, or .entire/. Do not commit or push yet.
+
+Goal: make the README easier to read, in the style of a clear hackathon project README. Keep every fact true and keep all numbers exactly as they are now.
+
+New structure:
+1. Title and one-paragraph summary (keep the current one).
+2. The problem: 2 to 3 sentences. Teams repeat incidents because past postmortems and standards are not in front of the reviewer at push time. Generic AI reviewers have no memory of your incidents.
+3. How it works: 4 short numbered steps: diff arrives at pre-push; Cognee recall returns past incidents and standards; the LLM judges high, medium or low with INC and RULE citations; code checks every citation and a high verdict blocks the push.
+4. Why memory matters: keep the current results tables and the paragraph under them unchanged.
+5. Demo: three commands with the expected result of each, using only what we really observed: 
+   - python -m presentation.guard review database/samples/bad_retry.diff (high, cites INC-2041 and RULE-7, exit code 1)
+   - python -m presentation.guard review database/samples/good_retry.diff (low, exit code 0). Only state this if you confirm it by reading database/evals/results.md; otherwise leave this line out.
+   - python -m backend.evaluate
+6. A design decision: why recall questions ask for facts only and use auto_route=False (default auto_route returned 0 entries, and recall answers could carry a judgment). Describe only what is already documented in the repo or in this README. Do not invent details.
+7. Architecture, Safety and honesty (keep "Limits of the evaluation" fully), Security scan (Snyk Code) (keep both findings), How to run (keep the hook install steps), Built with Entire. In Built with Entire, if you can find the checkpoint ID of the README decision commit with `entire checkpoint list`, add it as "Decision checkpoint: <id>". If you cannot find it, leave that line out.
+
+Remove completely: the whole "Not done yet" section, including the line saying a real git push was not tested. In its place, in Safety and honesty, add one true sentence: on 2026-12-15 a real git push ran through Entire's hook and then the guard, the guard returned LOW and the push went through. Do not claim that a high-risk real push was blocked, because we did not test that.
+
+Rules: English only, no em dashes, fictional data note stays, never read or print .env. Show me the full diff of README.md and wait for my approval before committing.
+</pasted_content id="9301">
+
+---
+
+<pasted_content id="9301">
+Answers to your questions:
+1. Yes, add one line to "Safety and honesty": guard.py, pre_push_check.sh and evaluate.py have no automated tests.
+2. The real push sentence is true. I ran a real git push on 2026-12-15 through Entire's hook and then the guard, the guard returned LOW, and the push went through. Keep it as written, and do not claim a high-risk push was blocked.
+3. The demo section is fine as it is.
+
+After you apply those changes to README.md, do the cleanup in two separate commits. Do not push.
+
+Commit 1: the README rewrite (message: "Rewrite README for clarity").
+
+Commit 2: remove hello.py from the repo.
+- First run `git ls-files` and show me the list.
+- Check whether any tracked file mentions hello.py (README.md, CLAUDE.md, anything else) and show me the matches. Fix a mention only in README.md. For any other file, ask me.
+- Then run `git rm hello.py` and commit with the message "Remove hello.py".
+- Do not delete or change anything else. Do not touch .claude/, .entire/, .gitignore, CLAUDE.md, .env, cognee_data/, the venv, or any untracked file. Do not rewrite history.
+
+Show me `git status` and `git log --oneline -5` at the end, then wait.
+</pasted_content id="9301">
