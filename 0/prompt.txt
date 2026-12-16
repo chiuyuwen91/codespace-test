@@ -1,0 +1,198 @@
+First run "which python" and confirm the path contains agentic-ai-hackathon-2. If it does not, stop and tell me, do not install anything.
+
+---
+
+<pasted_content id="1d68">
+Read CLAUDE.md first. The sample data is already in database/data and database/samples.
+
+Task: create backend/memory.py only. Nothing else.
+
+Requirements:
+1. load_data(): read database/data/incidents.md and database/data/standards.md and store them with cognee.remember(...) in a dataset named "incident_guard". Use one remember call per file.
+2. recall_text(question): call cognee.recall for the question, restricted to the "incident_guard" dataset only (check the real parameter name in the installed cognee package, do not guess). Return the answer as plain text.
+3. Read all config from environment variables through Cognee's own settings. Do not read, open or print .env. Do not print any key or token.
+4. Add a small __main__ block: "python -m backend.memory load" and "python -m backend.memory recall <question>".
+5. Add type hints and short English comments.
+
+Before you write code, tell me what you will create and why.
+After writing: run python -m py_compile on the file, then really run:
+  python -m backend.memory load
+  python -m backend.memory recall "What caused INC-2041 and which rule prevents it?"
+Show me the real output. If the answer does not mention INC-2041 and RULE-7, tell me and do not claim it works.
+Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Task: create backend/prompts.py and backend/judge.py. Nothing else. Read CLAUDE.md rules again before you start.
+
+backend/prompts.py:
+- SYSTEM_PROMPT: you are a code review agent that judges whether a diff repeats a past production incident or breaks a coding standard. Use ONLY the memory context given. Never invent incident or rule IDs. Output JSON only.
+- build_user_prompt(diff_text, memory_context): returns the user message.
+
+backend/judge.py:
+- review_diff(diff_text: str) -> dict
+  1. Build two recall questions from the diff (one about past incidents, one about coding standards) and call recall_text() from backend.memory. Join the answers as memory_context. Cognee must be called at runtime for every review.
+  2. Call the LLM with the openai client: base_url from env LLM_ENDPOINT, api_key from env LLM_API_KEY, model "qwen3.7-flash". Do not use any other model. Ask for JSON with keys: risk (high|medium|low), reason, citations (list of IDs like INC-2041 or RULE-7), suggestion.
+  3. Parse the JSON robustly (strip code fences, retry once on bad JSON).
+  4. Hard rules in code, not only in the prompt: risk must be high/medium/low; keep only citations whose IDs appear in memory_context (regex INC-\d+ and RULE-\d+); if risk is "high" and no valid citation remains, downgrade to "medium" and add a note in reason.
+  5. Return dict with risk, reason, citations, suggestion, memory_context.
+- __main__: "python -m backend.judge <diff_file>" prints the result as JSON.
+
+Environment note: check that LLM_ENDPOINT and LLM_API_KEY are visible to this process after backend.memory is imported. Print only True or False, never the values. If they are not visible, tell me and propose a fix before changing anything. Do not read or open .env yourself.
+
+Before coding, tell me what you will create and why. Then py_compile both files and really run:
+  python -m backend.judge database/samples/bad_retry.diff
+  python -m backend.judge database/samples/good_retry.diff
+  python -m backend.judge database/samples/tricky_worker_loop.diff
+Show me the real output for all three. Do not claim it works unless the output matches: bad_retry should be high with INC-2041 or RULE-7, the other two should not be high. Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Yes, fix it, but time-box this to about 10 minutes.
+
+1. First run: python -m backend.memory recall "List every RULE ID and its text" and show me the real output, so we know whether standards come back at all.
+2. Then change the recall questions in judge.py so they ask for FACTS only, never for an assessment of the diff:
+   - First make one short neutral summary of what the diff does (one sentence, no verdict, no words like bad/risky/safe), using the LLM.
+   - Incident question: "Which past incidents involved <topic>? Give each incident ID, cause and fix."
+   - Standards question: "Which coding rules (RULE IDs) apply to <topic>? Give each rule ID and its exact text."
+   - Never put the raw diff or any judgment words in the recall questions.
+3. Keep the hard rules (citations must appear in memory_context, high needs a valid citation).
+4. Re-run the same three diffs and show me the real output, including how the standards part of memory_context looks now.
+Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Do these steps for a local commit. Do not push.
+1. Add "__pycache__/" to .gitignore if it is not there yet.
+2. Run git status and show it to me.
+3. Stage ONLY: backend/, database/, CLAUDE.md, .gitignore. Never stage .env, cognee_data/, agentic-ai-hackathon-2/ or __pycache__/.
+4. Show me the staged file list with git diff --cached --name-only and confirm that .env and cognee_data are not in it.
+5. Commit with the message: "Add memory and judge modules with sample data". 
+Do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Task: create backend/evaluate.py and presentation/guard.py. Nothing else.
+
+backend/judge.py needs one small change first: add a parameter use_memory: bool = True to review_diff. When use_memory is False, skip Cognee recall, use an empty memory_context, and do NOT apply the citation rules (no memory means no valid citations). Tell me before you change it.
+
+backend/evaluate.py:
+- Read database/draft_labels.csv (columns diff_file, expected_risk, expected_citations, note; citations separated by ";").
+- For each label run review_diff on database/samples/<diff_file> twice: with memory and without memory.
+- Metrics per mode: accuracy (predicted risk equals expected risk), false positive rate (expected low but predicted high), and for the with-memory mode only: citation correctness (for rows with expected citations, the share of expected IDs that appear in the prediction; predicted IDs not in memory_context count as invalid).
+- Save per-diff results to database/evals/results.json and a short readable table to database/evals/results.md (diff, expected, with-memory risk, without-memory risk, citations). Real numbers only, never fake or hardcode any result.
+- Catch errors per diff so one failure does not stop the run, and record the error.
+- CLI: python -m backend.evaluate
+
+presentation/guard.py:
+- python -m presentation.guard load      (calls backend.memory.load_data)
+- python -m presentation.guard review <diff_file>   (prints risk, reason, citations, suggestion, as readable text; exit code 1 if risk is high, else 0)
+- python -m presentation.guard review --staged   (reviews git diff --cached)
+
+Before coding, tell me what you will change and why. Then py_compile, run guard review on database/samples/bad_retry.diff, then run python -m backend.evaluate and show me the real results table. This may take several minutes, that is fine. Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<task-notification>
+<task-id>btxpp8lrg</task-id>
+<tool-use-id>toolu_012b9DEUpmnejzHdTPgeXNXh</tool-use-id>
+<output-file>/tmp/claude-1000/-workspaces-codespace-test/7ccf46c8-a26a-48fa-896c-1bfb54f3169d/tasks/btxpp8lrg.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the full eval with and without memory" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<pasted_content id="1d68">
+Keep the label for tricky_retry_no_backoff as medium. Do not change any label.
+
+Task 1: write database/evals/error_analysis.md from database/evals/results.json only. Facts and real numbers only, nothing invented. Sections: Results table (with vs without memory), Misses without memory (bad_retry, bad_timeout and why memory fixes them), The one miss with memory (tricky_retry_no_backoff: judge said high, label is medium, it does break RULE-7, label is arguable), Limitations (8 samples, one run per mode, false positive rate 0/3 in both modes so it does not separate them, citation correctness is inflated by the code filter, citations on low-risk diffs are rules they comply with), Memory findings (cognee.recall needed auto_route=False to return facts; recall answers can carry judgment, so the questions ask for facts only). Plain English, no em dashes.
+
+Task 2 (read-only, do not change anything yet): inspect .git/hooks and tell me which of pre-push, pre-push.pre-entire, post-commit and post-commit.pre-entire exist and what each does (show file contents only if they do not contain secrets). Then propose how to add our guard check to the pre-push step so that Entire's own hook chain keeps working. Wait for my approval before writing any hook.
+
+Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Approved: 1 (edit pre-push.pre-entire, leave the LFS line untouched), 2 (fail closed), 3 (make the two guard.py changes first).
+
+Extra requirements:
+- Add an emergency override: if the environment variable GUARD_SKIP=1 is set, the hook skips the guard, prints a loud one-line message "GUARD SKIPPED (GUARD_SKIP=1)" and lets the push continue. Entire's own hook chain must keep working. Do not tell people to use git push --no-verify.
+- When the guard blocks a push, print the risk, the reason and the citations (INC and RULE IDs) clearly.
+- Cap the diff size sent to the LLM (for example 20000 characters) and print a notice when it was truncated.
+- Show me the final hook file content before you save it, and show the diff of guard.py.
+- Test the hook logic WITHOUT doing a real push: run the hook script directly with database/samples/bad_retry.diff as the change and show that it exits non-zero with the citations, then with good_retry.diff and show that it exits zero.
+Do not commit and do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Before committing, test the real default path of the pre-push check WITHOUT doing a real push. Simulate what git sends to a pre-push hook on stdin: one line "refs/heads/main <local HEAD sha> refs/heads/main <origin/main sha>", and run pre_push_check.sh with the remote name and URL arguments git would pass. Use read-only git commands to get the shas. Show me:
+1. The real output and exit code (this reviews the real range origin/main..HEAD).
+2. The same run with GUARD_SKIP=1 (loud skip message, exit 0).
+3. Whether the truncation notice appears if the diff is large.
+If the default path has a bug, tell me what it is and propose the fix, wait for my approval before changing the hook.
+
+After that, commit locally (do not push) these files only: presentation/, backend/ changes, database/evals/, pre_push_check.sh. Show the staged file list first and confirm no .env, cognee_data or venv is in it. Commit message: "Add evals, guard CLI and pre-push check".
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Task: replace README.md with a real project README. Use only facts from this repo (CLAUDE.md, database/evals/results.json, results.md, error_analysis.md, the code). No invented numbers, no em dashes, plain English.
+
+Sections:
+1. Incident Memory Guard: one paragraph. A review agent that uses Cognee graph memory of past incidents and coding standards to judge a code diff (high/medium/low) with citations, and a git pre-push check that blocks high-risk pushes. Track 4: AI Code Review and Governance.
+2. Why memory matters: show the real with-memory vs without-memory results table (accuracy 0.875 vs 0.625, and which diffs the no-memory run missed).
+3. Architecture by layers: presentation/ (guard.py CLI, pre_push_check.sh), backend/ (memory.py, judge.py, prompts.py, evaluate.py), database/ (data, samples, evals, draft_labels.csv). Say how Cognee is used at runtime: cognee.remember into dataset incident_guard, cognee.recall with datasets=["incident_guard"] and auto_route=False, questions ask for facts only.
+4. Safety and honesty: citations must appear in recalled memory (code filter), high needs a valid citation, fail closed on errors, GUARD_SKIP=1 emergency override, all data is fictional sample data, 8 labeled diffs is a small sample, one run per mode, false positive rate 0/3 in both modes does not separate them, one miss: tricky_retry_no_backoff (label medium, judge high). Label was not changed after seeing results. Link to database/evals/error_analysis.md.
+5. How to run: load, review, evaluate commands, and how to install the hook (copy presentation/pre_push_check.sh to .git/hooks/pre-push.pre-entire; it runs after Entire's hook chain).
+6. Built with Entire: checkpoints from Claude Code sessions, pushed to origin.
+7. Not done yet: reflection agent, Entire Trail review, Snyk scan (do not claim any of these are done).
+
+Then commit locally (do not push) README.md and any other uncommitted tracked change, after showing me the staged list and confirming no .env, cognee_data or venv. Use this commit message:
+"Add README. Decision: keep tricky_retry_no_backoff labeled medium and report the judge's high as an error-analysis item; do not relabel after seeing results."
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Yes, add tests for the hard rules in judge.py, but time-box to about 5 minutes. Use Python's built-in unittest (do not install pytest or anything else). Put them in tests/test_judge.py. Tests must run offline with a fake LLM and fake memory (no Cognee call, no network, no keys). Cover:
+1. A citation that does not appear in memory_context is dropped.
+2. risk "high" with no valid citation is downgraded to "medium" and the reason mentions it.
+3. Invalid JSON from the LLM triggers one retry, then a valid answer is parsed.
+4. Invalid risk value is handled safely.
+5. Code fences around JSON are stripped.
+If a rule cannot be tested without changing judge.py, tell me first instead of changing it.
+Run: python -m unittest discover -s tests -v and show the real output. Then commit tests/ locally with the message "Add offline tests for judge hard rules". Do not push.
+</pasted_content id="1d68">
+
+---
+
+<pasted_content id="1d68">
+Task: update README.md only. Replace the "Snyk scan" item in the "Not done yet" section and add a short "Security scan (Snyk Code)" section.
+Facts to use, nothing else:
+- Snyk Code scanned commit 6490c02 on branch main on 2026-12-15.
+- Result: 0 High, 0 Medium, 2 Low. 7 files analyzed (28% of the repo).
+- Finding 1: Path Traversal (CWE-23) in backend/judge.py, where main() opens a diff file path taken from a command line argument.
+- Finding 2: Path Traversal (CWE-23) in presentation/guard.py, where the review command opens a diff file path taken from a command line argument.
+- Not fixed before the deadline. Reason: the file path comes from the local user on the command line, so the risk is low, and changing path handling could break the pre-push check, so we documented it instead of rushing a change. A possible fix is to resolve the path and check it is inside the repo or a temp folder.
+Keep the Entire Trail and reflection agent items in "Not done yet" as they are. Plain English, no em dashes. Do not change any other file.
+Show me the README diff, then commit locally with the message "Document Snyk Code results" and do not push.
+</pasted_content id="1d68">
+
+---
+
+Yes, fix the stale test suite bullet. Replace it with: "Tests cover the judge hard rules offline (14 tests). guard.py, pre_push_check.sh and evaluate.py have no automated tests." Change nothing else. Commit locally with the message "Fix stale test bullet in README" and do not push.
