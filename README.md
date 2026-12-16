@@ -115,4 +115,4 @@ Both findings are not fixed. The file path comes from the local user on the comm
 - Reflection agent (check that each citation exists in recalled memory and supports the verdict, with one correction round).
 - Entire Trail review and acting on a review agent finding.
 - A real `git push` through the whole hook chain (Entire's hook, then LFS, then the guard) has not been tested. The check was tested by running the script directly.
-- There is no automated test suite yet.
+- Tests cover the judge hard rules offline (14 tests). guard.py, pre_push_check.sh and evaluate.py have no automated tests.
