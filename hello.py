@@ -1,1 +1,0 @@
-print("Incident Memory Guard")
